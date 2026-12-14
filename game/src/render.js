@@ -452,6 +452,27 @@ function drawBoat(ctx, state, t) {
     const last = state.catchesToday[state.catchesToday.length - 1];
     drawFish(ctx, last.species, -108, -72, 0.5, 1, { tilt: -0.5 });
   }
+  // Painted name plate, rope coil and a bait bucket on deck.
+  ctx.fillStyle = 'rgba(246,230,196,0.92)';
+  ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = 'center';
+  ctx.fillText('D U S K W A T E R', 18, 12);
+  ctx.strokeStyle = 'rgba(214,178,116,0.9)';
+  ctx.lineWidth = 3;
+  for (let coil = 0; coil < 3; coil++) {
+    ctx.beginPath();
+    ctx.ellipse(-58, -34 + coil * 2, 17 - coil * 4, 5.5 - coil, 0, 0, 6.29);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#3f6472';
+  ctx.beginPath();
+  ctx.moveTo(96, -40); ctx.lineTo(124, -40); ctx.lineTo(119, -14); ctx.lineTo(101, -14);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(190,228,232,0.85)';
+  ctx.beginPath(); ctx.ellipse(110, -40, 14, 3.6, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,36,44,0.7)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(110, -40, 13, 3.3, 6.1); ctx.stroke();
   // Lantern pole at the stern.
   ctx.strokeStyle = '#4a3420';
   ctx.lineWidth = 5;
@@ -467,6 +488,11 @@ function drawBoat(ctx, state, t) {
   ctx.fillRect(-162, -162, 12, 18);
   ctx.fillStyle = '#fff3cf';
   ctx.beginPath(); ctx.arc(-156, -153, 4.5 + Math.sin(t * 9) * 0.7, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,130,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(-156, -153, 30 + Math.sin(t * 3.2) * 3, 0, 6.29); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,214,130,0.16)';
+  ctx.beginPath(); ctx.arc(-156, -153, 52 + Math.cos(t * 2.6) * 4, 0, 6.29); ctx.stroke();
 
   // The fisher: oilskin coat, hat, arms to the rod.
   const fx = 34, fy = -38;
@@ -483,6 +509,17 @@ function drawBoat(ctx, state, t) {
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(fx - 17, fy - 16, 38, 6);
+  // Wool scarf trailing in the harbour breeze.
+  ctx.strokeStyle = '#2e7d74';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fx - 2, fy - 62);
+  ctx.quadraticCurveTo(fx - 26, fy - 58 + Math.sin(t * 4.4) * 4,
+    fx - 40, fy - 44 + Math.cos(t * 3.8) * 5);
+  ctx.stroke();
+  ctx.fillStyle = '#37988c';
+  ctx.beginPath(); ctx.ellipse(fx + 2, fy - 63, 12, 6, 0.15, 0, 6.29); ctx.fill();
   ctx.fillStyle = '#e8b98d'; // head
   ctx.beginPath(); ctx.arc(fx + 3, fy - 78, 13, 0, 6.29); ctx.fill();
   ctx.fillStyle = '#e0a83d'; // sou'wester hat
@@ -563,7 +600,7 @@ function drawLine(ctx, state, t, tip) {
 
 export function fightFishPos(state, t) {
   const h = state.hooked;
-  const size = 0.85 + Math.min(1.15, h.kg * 0.075);
+  const size = 1.02 + Math.min(1.38, h.kg * 0.088);
   const leapY = h.leap > 0 ? Math.sin(Math.min(1, h.leap) * Math.PI) * 118 : 0;
   return {
     x: metresToX(h.distance),
@@ -831,17 +868,148 @@ function drawDayEnd(ctx, state) {
   text(ctx, 'SPACE for day ' + (state.day + 1) + ' — weather turns, target rises', 640, 548, 17, '#ffd94d', 'center', 800);
 }
 
+// ------------------------------------------------- v2 atmosphere layer
+// Pure dressing: harbour lights, fireflies, foam, reflections, splash
+// spray and foreground reeds. Deterministic in t; no state is touched.
+function drawHarbourGlow(ctx, state, t) {
+  // A crescent moon riding above the far shore.
+  ctx.fillStyle = 'rgba(246,238,214,0.92)';
+  ctx.beginPath();
+  ctx.arc(648, 152, 17, 0, 6.29);
+  ctx.arc(661, 144, 14.5, 0, 6.29);
+  ctx.fill('evenodd');
+  // Village windows strung along the dark shoreline, each with a
+  // shimmering reflection dash on the water below it.
+  for (let i = 0; i < 34; i++) {
+    const wx = 24 + hash(i * 53 + 9) * (W - 48);
+    const wy = WL - 14 - hash(i * 61) * 34;
+    const warm = 0.45 + 0.4 * Math.sin(t * 1.4 + i * 2.3);
+    ctx.fillStyle = 'rgba(255,196,110,' + Math.max(0.12, warm) + ')';
+    ctx.fillRect(wx, wy, 3.4, 2.6);
+    ctx.fillStyle = 'rgba(255,196,110,' + Math.max(0.05, warm * 0.4) + ')';
+    const drift = Math.sin(t * 2.1 + i) * 3;
+    ctx.fillRect(wx + drift - 2, WL + 10 + hash(i * 71) * 46, 8, 1.8);
+  }
+  // Fireflies drifting over the reeds near the lantern.
+  for (let i = 0; i < 26; i++) {
+    const fx = 60 + hash(i * 37 + 4) * 520 + Math.sin(t * 0.7 + i * 1.9) * 22;
+    const fy = WL - 46 - hash(i * 43) * 120 + Math.cos(t * 0.9 + i * 2.7) * 13;
+    const pulse = 0.25 + 0.65 * Math.max(0, Math.sin(t * 2.2 + i * 3.1));
+    ctx.fillStyle = 'rgba(255,226,150,' + pulse + ')';
+    ctx.beginPath(); ctx.arc(fx, fy, 1.9, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,226,150,' + pulse * 0.22 + ')';
+    ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 6.29); ctx.fill();
+  }
+}
+
+function drawFoamAndReflections(ctx, state, t) {
+  // Lantern light spilling in a broken golden column under the stern.
+  const lx = BOAT_X - 156;
+  for (let i = 0; i < 30; i++) {
+    const ry = WL + 12 + i * 7.5;
+    const widen = 8 + i * 1.7;
+    const sway = Math.sin(t * 2.4 + i * 1.3) * (3 + i * 0.35);
+    ctx.fillStyle = 'rgba(255,205,120,' + Math.max(0.03, 0.34 - i * 0.011) + ')';
+    ctx.fillRect(lx + sway - widen / 2, ry, widen, 2.4);
+  }
+  // Hull wake: soft foam arcs breathing out from the waterline.
+  ctx.lineCap = 'round';
+  for (let ring = 0; ring < 4; ring++) {
+    const phase = (t * 0.35 + ring * 0.25) % 1;
+    ctx.strokeStyle = 'rgba(225,246,244,' + 0.34 * (1 - phase) + ')';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(BOAT_X + 6, WL + 34, 150 + phase * 86, 13 + phase * 9, 0, 0.15, 2.99);
+    ctx.stroke();
+  }
+  // Wind-combed foam streaks scattered across the surface.
+  for (let i = 0; i < 42; i++) {
+    const sx = hash(i * 83 + Math.floor(t * 0.6)) * W;
+    const sy = WL + 18 + hash(i * 89) * 210;
+    const len = 14 + hash(i * 97) * 44;
+    ctx.strokeStyle = 'rgba(215,242,240,' + (0.10 + hash(i * 101) * 0.16) + ')';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + len / 2, sy - 3, sx + len, sy);
+    ctx.stroke();
+  }
+}
+
+function drawLeapSpray(ctx, pos, leap, t) {
+  // Crown splash where the fish left the water, plus droplets
+  // sheeting off its flank while it hangs in the air.
+  const baseY = WL + 30;
+  ctx.strokeStyle = 'rgba(238,252,250,0.8)';
+  ctx.lineWidth = 2.6;
+  for (let ring = 0; ring < 3; ring++) {
+    ctx.beginPath();
+    ctx.ellipse(pos.x - 26, baseY, 44 + ring * 26, 9 + ring * 5, 0, 0, 6.29);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 46; i++) {
+    const seed = hash(i * 113 + 7);
+    const spread = (seed - 0.5) * 190;
+    const rise = Math.sin(Math.min(1, leap) * Math.PI) * (54 + hash(i * 127) * 96);
+    const dx = pos.x - 30 + spread;
+    const dy = baseY - rise * (0.35 + hash(i * 131) * 0.75);
+    ctx.fillStyle = 'rgba(242,253,252,' + (0.35 + seed * 0.6) + ')';
+    ctx.beginPath(); ctx.arc(dx, dy, 1.4 + seed * 2.3, 0, 6.29); ctx.fill();
+  }
+  for (let i = 0; i < 18; i++) {
+    const trail = i / 18;
+    const tx = pos.x + 30 + trail * 130;
+    const ty = pos.y + 26 + trail * trail * 120 + Math.sin(t * 7 + i) * 3;
+    ctx.fillStyle = 'rgba(235,250,248,' + 0.75 * (1 - trail) + ')';
+    ctx.beginPath(); ctx.arc(tx, ty, 2.6 - trail * 1.5, 0, 6.29); ctx.fill();
+  }
+}
+
+function drawForegroundReeds(ctx, t) {
+  // Near-shore reed silhouettes framing the bottom corners.
+  const clumps = [18, 64, 112, W - 128, W - 76, W - 26];
+  ctx.lineCap = 'round';
+  clumps.forEach((baseX, c) => {
+    for (let i = 0; i < 7; i++) {
+      const x = baseX + (hash(c * 31 + i * 7) - 0.5) * 34;
+      const height = 92 + hash(c * 41 + i * 11) * 118;
+      const lean = Math.sin(t * 1.1 + c + i) * 7 + (x < W / 2 ? 9 : -9);
+      ctx.strokeStyle = 'rgba(9,26,30,0.88)';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(x, H + 6);
+      ctx.quadraticCurveTo(x + lean * 0.4, H - height * 0.62, x + lean, H - height);
+      ctx.stroke();
+      if (i % 3 === 0) {
+        ctx.fillStyle = 'rgba(52,34,20,0.95)';
+        ctx.beginPath();
+        ctx.ellipse(x + lean, H - height - 12, 4.6, 15, lean * 0.01, 0, 6.29);
+        ctx.fill();
+      }
+    }
+  });
+  // Gentle vignette so the lantern and the fish hold the eye.
+  const vg = ctx.createRadialGradient(W / 2, H * 0.46, H * 0.42, W / 2, H * 0.52, W * 0.72);
+  vg.addColorStop(0, 'rgba(4,10,20,0)');
+  vg.addColorStop(1, 'rgba(4,10,20,0.38)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+}
+
 // ---------------------------------------------------------------- scene
 export function drawScene(ctx, state, t, ui) {
   const screen = (ui && ui.screen) || 'game';
   drawSky(ctx, state, t);
+  drawHarbourGlow(ctx, state, t);
   drawWater(ctx, state, t);
+  drawFoamAndReflections(ctx, state, t);
   const tip = drawBoat(ctx, state, t);
   drawLine(ctx, state, t, tip);
 
   if (state.phase === 'fight' && state.hooked) {
     const pos = fightFishPos(state, t);
     const flash = state.hooked.state === 'telegraph' && Math.sin(t * 18) > 0;
+    if (state.hooked.leap > 0.12) drawLeapSpray(ctx, pos, state.hooked.leap, t);
     drawFish(ctx, state.hooked.species, pos.x, pos.y, pos.size, -1,
       { tilt: pos.tilt, hooked: true, wobble: t * 6 });
     if (flash) {
@@ -855,6 +1023,7 @@ export function drawScene(ctx, state, t, ui) {
     }
   }
 
+  drawForegroundReeds(ctx, t);
   if (screen === 'title') { drawTitle(ctx, state, t); return; }
   drawHud(ctx, state);
   if (state.phase === 'fight' && state.hooked) drawFightMeters(ctx, state);
