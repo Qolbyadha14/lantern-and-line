@@ -50,12 +50,12 @@ export function stageShot(state, shot) {
     // catch count and ledger in view, tension climbing.
     state.spot = 1;
     state.weather = 0;
-    stageFight(state, 'leviathan', 14.6, 2104, 17.5, 68, 0.72, false);
+    stageFight(state, 'leviathan', 14.6, 2104, 17.5, 68, 0.5, false);
   } else if (shot === 'fight') {
     state.spot = 2;
     state.weather = 2; // soft rain
     state.hour = 15.35;
-    stageFight(state, 'marlin', 11.8, 1346, 12.5, 86, 0.55, true);
+    stageFight(state, 'marlin', 11.8, 1346, 12.5, 86, 0.52, true);
   } else if (shot === 'log') {
     state.spot = 0;
     state.weather = 1;
